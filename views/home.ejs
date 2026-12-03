@@ -1,0 +1,8 @@
+<%- include('partials/header') %>
+<h1>Blog</h1>
+<% if (currentUser) { %>
+  <p>Welcome back, <strong><%= currentUser.username %></strong>.</p>
+<% } else { %>
+  <p>A simple blog. <a href="/login">Log in</a> or <a href="/register">create an account</a>.</p>
+<% } %>
+<%- include('partials/footer') %>
