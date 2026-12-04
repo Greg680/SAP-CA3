@@ -1,13 +1,12 @@
 <%- include('partials/header') %>
 <h1>Admin: users</h1>
+<%# secure: passwords are no longer shown (and only hashes are stored) %>
 <table class="card">
-  <tr><th>ID</th><th>Username</th><th>Password</th><th>Email</th><th>Role</th><th></th></tr>
+  <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th></th></tr>
   <% users.forEach(user => { %>
     <tr>
       <td><%= user.id %></td>
       <td><%= user.username %></td>
-      <%# insecure: passwords shown to the admin in plain text *sensitive data exposure* %>
-      <td><%= user.password %></td>
       <td><%= user.email %></td>
       <td><%= user.role %></td>
       <td>

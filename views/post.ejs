@@ -2,9 +2,10 @@
 <article class="card">
   <h1><%= post.title %></h1>
   <p class="meta">by <%= post.author %> on <%= post.created_at %></p>
-  <%# insecure: body is printed as raw HTML *stored XSS* %>
-  <div><%- post.body %></div>
-  <% if (currentUser) { %>
+  <%# secure: body is HTML encoded so stored scripts show as text %>
+  <div><%= post.body %></div>
+  <%# secure: only the owner or an admin sees the delete button %>
+  <% if (currentUser && (currentUser.id === post.user_id || currentUser.role === 'admin')) { %>
     <form method="post" action="/posts/<%= post.id %>/delete">
       <button type="submit">Delete post</button>
     </form>
@@ -15,8 +16,8 @@
 <% comments.forEach(comment => { %>
   <div class="card">
     <p class="meta"><%= comment.author %> on <%= comment.created_at %></p>
-    <%# insecure: comment is printed as raw HTML *stored XSS* %>
-    <div><%- comment.body %></div>
+    <%# secure: comment is HTML encoded %>
+    <div><%= comment.body %></div>
   </div>
 <% }) %>
 

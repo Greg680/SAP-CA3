@@ -1,31 +1,24 @@
-//where communicateion with the db happens
+//where communication with the db happens
+//secure: every query uses the placeholder: ?, so user input is always treated as data, never as SQL
 const Database = require('./database');
+
 class UserRepository {
   constructor(db) {
     this.db = db;
   }
 
-  //insecure user is put straight into SQL string. *SQL injection*. use admin' in username to turn the rest of the query into a comment
-  findByCredentials(username, password) {
-    const sql = `SELECT * FROM users WHERE username = '${username}' AND password = '${password}'`;
-    return this.db.prepare(sql).get();
-  }
-
-  //sql injection
   findByUsername(username) {
-    return this.db.prepare(`SELECT * FROM users WHERE username = '${username}'`).get();
+    return this.db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   }
 
-  //sql injection and plain text password
-  create(username, password, email) {
-    const sql = `INSERT INTO users (username, password, email, role)
-                 VALUES ('${username}', '${password}', '${email}', 'user')`;
-    return this.db.prepare(sql).run();
+  create(username, passwordHash, email) {
+    return this.db.prepare('INSERT INTO users (username, password_hash, email, role) VALUES (?, ?, ?, ?)')
+      .run(username, passwordHash, email, 'user');
   }
 
-  //insecure: returns every column including passwords *sensitive data exposure*
+  //secure: only the columns that are needed are returned and not the passwords hash
   findAll() {
-    return this.db.prepare('SELECT * FROM users ORDER BY id').all();
+    return this.db.prepare('SELECT id, username, email, role, created_at FROM users ORDER BY id').all();
   }
 
   deleteById(id) {
@@ -47,18 +40,18 @@ class PostRepository {
 
   findById(id) {
     return this.db.prepare(`
-      SELECT posts.id, posts.title, posts.body, users.username AS author, posts.created_at
+      SELECT posts.id, posts.user_id, posts.title, posts.body, users.username AS author, posts.created_at
       FROM posts JOIN users ON users.id = posts.user_id
       WHERE posts.id = ?`).get(id);
   }
-  
-  //insecure: ' UNION SELECT id, username, password, email, role FROM users --   lists every user and password. "' UNION SELECT id,username, password, email, role FROM users --" will list all users and passwords.
+
+  //secure: the search term is a parameter. when % and _ is used they get a ! in front of them so they are searched for literally.
   search(term) {
-    const sql = `
+    const pattern = '%' + term.replace(/[!%_]/g, '!$&') + '%';
+    return this.db.prepare(`
       SELECT posts.id, posts.title, posts.body, users.username AS author, posts.created_at
       FROM posts JOIN users ON users.id = posts.user_id
-      WHERE posts.title LIKE '%${term}%' OR posts.body LIKE '%${term}%'`;
-    return this.db.prepare(sql).all();
+      WHERE posts.title LIKE ? ESCAPE '!' OR posts.body LIKE ? ESCAPE '!'`).all(pattern, pattern);
   }
 
   create(userId, title, body) {

@@ -8,15 +8,19 @@ function requireLogin(req, res, next) {
   next();
 }
 
-//insecure: this allows ?role=admin from the url so that anyone can open the admin page.
+//secure: the role only comes from the session on the server and never from the URL.
 function requireRole(role) {
   return (req, res, next) => {
-    const currentRole = req.query.role || (req.session.user && req.session.user.role);
-    if (currentRole !== role) {
-      return res.status(403).render('error', { title: 'Forbidden', message: 'You do not have access to this page.', stack: null });
+    if (!req.session.user || req.session.user.role !== role) {
+      return res.status(403).render('error', { title: 'Forbidden', message: 'You do not have access to this page.' });
     }
     next();
   };
+}
+
+//secure: rejects empty or too long input (input validation)
+function validText(value, max) {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 }
 
 //login
@@ -24,14 +28,13 @@ router.get('/login', (req, res) => {
   res.render('login', { title: 'Log in', error: null });
 });
 
-router.post('/login', (req, res) => {
-  const result = auth.login(req.body.username, req.body.password);
+router.post('/login', async (req, res) => {
+  const result = await auth.login(String(req.body.username || ''), String(req.body.password || ''));
 
   if (result.error) {
     return res.status(401).render('login', { title: 'Log in', error: result.error });
   }
 
-  //insecure: the session ID isnt changed after login
   const { id, username, role } = result.user;
   req.session.user = { id, username, role };
   res.redirect('/');
@@ -42,9 +45,9 @@ router.get('/register', (req, res) => {
   res.render('register', { title: 'Register', error: null });
 });
 
-router.post('/register', (req, res) => {
-  const { username, password, email } = req.body;
-  const result = auth.register(username, password, email);
+router.post('/register', async (req, res) => {
+  const { username = '', password = '', email = '' } = req.body;
+  const result = await auth.register(String(username), String(password), String(email));
 
   if (result.error) {
     return res.status(400).render('register', { title: 'Register', error: result.error });
@@ -52,7 +55,6 @@ router.post('/register', (req, res) => {
   res.redirect('/login');
 });
 
-//insecure: when loggin out session isnt gone on the server
 router.get('/logout', (req, res) => {
   req.session.user = null;
   res.redirect('/login');
@@ -64,34 +66,53 @@ router.get('/posts', (req, res) => {
 });
 
 router.post('/posts', requireLogin, (req, res) => {
-  const result = posts.create(req.session.user.id, req.body.title, req.body.body);
+  const { title, body } = req.body;
+  if (!validText(title, 100) || !validText(body, 5000)) {
+    return res.status(400).render('error', { title: 'Invalid post', message: 'Title (max 100) and body (max 5000) are required.' });
+  }
+  const result = posts.create(req.session.user.id, title, body);
   res.redirect(`/posts/${result.lastInsertRowid}`);
 });
 
 router.get('/posts/:id', (req, res) => {
   const post = posts.findById(req.params.id);
   if (!post) {
-    return res.status(404).render('error', { title: 'Not found', message: 'Post not found.', stack: null });
+    return res.status(404).render('error', { title: 'Not found', message: 'Post not found.' });
   }
   res.render('post', { title: post.title, post, comments: posts.findComments(post.id) });
 });
 
 router.post('/posts/:id/comments', requireLogin, (req, res) => {
+  if (!posts.findById(req.params.id)) {
+    return res.status(404).render('error', { title: 'Not found', message: 'Post not found.' });
+  }
+  if (!validText(req.body.body, 1000)) {
+    return res.status(400).render('error', { title: 'Invalid comment', message: 'Comment is required (max 1000 characters).' });
+  }
   posts.addComment(req.params.id, req.session.user.id, req.body.body);
   res.redirect(`/posts/${req.params.id}`);
 });
 
-//insecure: any logged-in user can delete ANY post, not just their own *IDOR*
+//SECURE: only the owner of the post or an admin can delete it
 router.post('/posts/:id/delete', requireLogin, (req, res) => {
-  posts.deleteById(req.params.id);
+  const post = posts.findById(req.params.id);
+  if (!post) {
+    return res.status(404).render('error', { title: 'Not found', message: 'Post not found.' });
+  }
+  const user = req.session.user;
+  if (post.user_id !== user.id && user.role !== 'admin') {
+    return res.status(403).render('error', { title: 'Forbidden', message: 'You can only delete your own posts.' });
+  }
+  posts.deleteById(post.id);
   res.redirect('/posts');
 });
 
 //search
 router.get('/search', (req, res) => {
-  const q = req.query.q || '';
+  const q = String(req.query.q || '').slice(0, 100);
   res.render('search', { title: 'Search', q, results: q ? posts.search(q) : [] });
 });
+
 //admin
 router.get('/admin', requireRole('admin'), (req, res) => {
   res.render('admin', { title: 'Admin', users: users.findAll() });
@@ -102,9 +123,9 @@ router.post('/admin/users/:id/delete', requireRole('admin'), (req, res) => {
   res.redirect('/admin');
 });
 
-//INSECURE no login needed and each column is returned.
-router.get('/api/users', (req, res) => {
-  res.json(users.findAll());
+//Secure: admin only, and findAll() no longer returns passwords
+router.get('/api/users', requireRole('admin'), (req, res) => {
+  res.json(users.findAll().map(({ id, username, role }) => ({ id, username, role })));
 });
 
 module.exports = router;

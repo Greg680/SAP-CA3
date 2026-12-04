@@ -1,13 +1,16 @@
-// Filters the posts list in the browser using the URL, e.g. /posts#filter=security
-// insecure: the value from the URL is written into the page with innerHTML *DOM-based XSS*
-// /posts#filter=<img src=x onerror=alert(document.cookie)>  runs the attacker's script
-// (the part after # is never sent to the server, so the server can't see or block it)
-
+// Filters the posts list in the browser using the URL, for example: /posts#filter=security
+// secure: the value from the URL is added using textContent this is done so so the browser treats it as text, never as HTML
 function applyFilter() {
   const match = location.hash.match(/filter=(.*)/);
   const term = match ? decodeURIComponent(match[1]) : '';
 
-  document.getElementById('filter-info').innerHTML = term ? 'Showing posts matching: <b>' + term + '</b>' : '';
+  const info = document.getElementById('filter-info');
+  info.textContent = '';
+  if (term) {
+    const bold = document.createElement('b');
+    bold.textContent = term;
+    info.append('Showing posts matching: ', bold);
+  }
 
   document.querySelectorAll('.post').forEach(post => {
     const matches = post.textContent.toLowerCase().includes(term.toLowerCase());

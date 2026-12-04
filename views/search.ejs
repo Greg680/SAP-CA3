@@ -6,8 +6,8 @@
 </form>
 
 <% if (q) { %>
-  <%# insecure: the search term is printed back as raw HTML *reflected XSS* %>
-  <p>Results for: <%- q %></p>
+  <%# secure: search term is HTML encoded %>
+  <p>Results for: <%= q %></p>
   <% results.forEach(post => { %>
     <article class="card">
       <h2><a href="/posts/<%= post.id %>"><%= post.title %></a></h2>

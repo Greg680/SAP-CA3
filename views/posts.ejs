@@ -16,8 +16,8 @@
   <article class="card post">
     <h2><a href="/posts/<%= post.id %>"><%= post.title %></a></h2>
     <p class="meta">by <%= post.author %> on <%= post.created_at %></p>
-    <%# insecure: body is printed as raw HTML *stored XSS* %>
-    <div><%- post.body %></div>
+        <%# secure: body is HTML encoded so stored scripts show as text %>
+    <div><%= post.body %></div>
   </article>
 <% }) %>
 <script src="/filter.js"></script>
