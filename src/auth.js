@@ -1,4 +1,4 @@
-const userRepo = require('./userRepo');
+const { users } = require('./repo');
 
 class AuthService {
   constructor(users) {
@@ -24,4 +24,4 @@ class AuthService {
   }
 }
 
-module.exports = new AuthService(userRepo);
+module.exports = new AuthService(users);

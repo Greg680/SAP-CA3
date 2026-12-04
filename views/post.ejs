@@ -1,0 +1,31 @@
+<%- include('partials/header') %>
+<article class="card">
+  <h1><%= post.title %></h1>
+  <p class="meta">by <%= post.author %> on <%= post.created_at %></p>
+  <%# insecure: body is printed as raw HTML *stored XSS* %>
+  <div><%- post.body %></div>
+  <% if (currentUser) { %>
+    <form method="post" action="/posts/<%= post.id %>/delete">
+      <button type="submit">Delete post</button>
+    </form>
+  <% } %>
+</article>
+
+<h2>Comments</h2>
+<% comments.forEach(comment => { %>
+  <div class="card">
+    <p class="meta"><%= comment.author %> on <%= comment.created_at %></p>
+    <%# insecure: comment is printed as raw HTML *stored XSS* %>
+    <div><%- comment.body %></div>
+  </div>
+<% }) %>
+
+<% if (currentUser) { %>
+  <form method="post" action="/posts/<%= post.id %>/comments" class="card">
+    <label>Add a comment <textarea name="body" rows="3"></textarea></label>
+    <button type="submit">Post comment</button>
+  </form>
+<% } else { %>
+  <p><a href="/login">Log in</a> to comment.</p>
+<% } %>
+<%- include('partials/footer') %>

@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+<h1>Posts</h1>
+
+<% if (currentUser) { %>
+  <form method="post" action="/posts" class="card">
+    <h2>New post</h2>
+    <label>Title <input name="title"></label>
+    <label>Body <textarea name="body" rows="5"></textarea></label>
+    <button type="submit">Publish</button>
+  </form>
+<% } %>
+
+<input id="filter" placeholder="Filter posts on this page">
+<p id="filter-info"></p>
+<% posts.forEach(post => { %>
+  <article class="card post">
+    <h2><a href="/posts/<%= post.id %>"><%= post.title %></a></h2>
+    <p class="meta">by <%= post.author %> on <%= post.created_at %></p>
+    <%# insecure: body is printed as raw HTML *stored XSS* %>
+    <div><%- post.body %></div>
+  </article>
+<% }) %>
+<script src="/filter.js"></script>
+<%- include('partials/footer') %>

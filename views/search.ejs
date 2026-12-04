@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+<h1>Search</h1>
+<form method="get" action="/search" class="card">
+  <label>Search posts <input name="q" value="<%= q %>"></label>
+  <button type="submit">Search</button>
+</form>
+
+<% if (q) { %>
+  <%# insecure: the search term is printed back as raw HTML *reflected XSS* %>
+  <p>Results for: <%- q %></p>
+  <% results.forEach(post => { %>
+    <article class="card">
+      <h2><a href="/posts/<%= post.id %>"><%= post.title %></a></h2>
+      <p class="meta">by <%= post.author %> on <%= post.created_at %></p>
+      <div><%= post.body %></div>
+    </article>
+  <% }) %>
+  <% if (results.length === 0) { %><p>No posts found.</p><% } %>
+<% } %>
+<%- include('partials/footer') %>

@@ -10,7 +10,10 @@
 <header class="site-header">
   <a class="brand" href="/">Blog</a>
   <nav>
+    <a href="/posts">Posts</a>
+    <a href="/search">Search</a>
     <% if (currentUser) { %>
+      <% if (currentUser.role === 'admin') { %><a href="/admin">Admin</a><% } %>
       <span>Logged in as <strong><%= currentUser.username %></strong> (<%= currentUser.role %>)</span>
       <a href="/logout">Log out</a>
     <% } else { %>
