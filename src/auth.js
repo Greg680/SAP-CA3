@@ -12,11 +12,28 @@ class AuthService {
     this.users = users;
   }
 
-  //secure: bcrypt compare and one generic message, so attackers cant tell which usernames exist
+  //secure: bcrypt compare and one generic message, so attackers cant tell which usernames exist / a locked account is refused even with the right password.
   async login(username, password) {
     const user = this.users.findByUsername(username);
     const ok = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
-    if (!user || !ok) return { error: 'Invalid username or password.' };
+
+    //lock has run out, start counting again
+    if (user && user.locked_until && user.locked_until <= Date.now()) {
+      this.users.resetFailedLogins(user.id);
+      user.failed_attempts = 0;
+      user.locked_until = null;
+    }
+    if (user && user.locked_until && user.locked_until > Date.now()) {
+      return { error: 'Invalid username or password.', locked: true };
+    }
+    if (!user || !ok) {
+      if (user) {
+        this.users.recordFailedLogin(user.id);
+        if (user.failed_attempts + 1 >= 5) return { error: 'Invalid username or password.', locked: true };
+      }
+      return { error: 'Invalid username or password.' };
+    }
+    this.users.resetFailedLogins(user.id);
     return { user };
   }
 

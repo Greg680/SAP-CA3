@@ -3,6 +3,7 @@
 
 <% if (currentUser) { %>
   <form method="post" action="/posts" class="card">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2>New post</h2>
     <label>Title <input name="title"></label>
     <label>Body <textarea name="body" rows="5"></textarea></label>

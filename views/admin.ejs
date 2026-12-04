@@ -11,6 +11,7 @@
       <td><%= user.role %></td>
       <td>
         <form method="post" action="/admin/users/<%= user.id %>/delete">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <button type="submit">Delete</button>
         </form>
       </td>

@@ -35,14 +35,13 @@ main {
 form.card label { display: block; margin-bottom: 0.75rem; }
 form.card input, form.card textarea { display: block; width: 100%; padding: 0.4rem; box-sizing: border-box; }
 button { padding: 0.4rem 1rem; cursor: pointer; }
-
 .error { color: #b00020; }
 .message { color: #1b5e20; }
 .stack { background: #fff; border: 1px solid #ddd; padding: 1rem; overflow-x: auto; font-size: 0.85rem; }
-
 .meta { color: #666; font-size: 0.85rem; margin-top: 0; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.4rem; border-bottom: 1px solid #ddd; }
+.logout { display: inline; margin-left: 1rem; }
 
 .site-footer {
   text-align: center;

@@ -7,6 +7,7 @@
   <%# secure: only the owner or an admin sees the delete button %>
   <% if (currentUser && (currentUser.id === post.user_id || currentUser.role === 'admin')) { %>
     <form method="post" action="/posts/<%= post.id %>/delete">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button type="submit">Delete post</button>
     </form>
   <% } %>
@@ -23,6 +24,7 @@
 
 <% if (currentUser) { %>
   <form method="post" action="/posts/<%= post.id %>/comments" class="card">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label>Add a comment <textarea name="body" rows="3"></textarea></label>
     <button type="submit">Post comment</button>
   </form>

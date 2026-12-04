@@ -24,6 +24,17 @@ class UserRepository {
   deleteById(id) {
     return this.db.prepare('DELETE FROM users WHERE id = ?').run(id);
   }
+  
+  //secure: account lockout. 5 failed logins 15 min timeout
+  recordFailedLogin(id) {
+    this.db.prepare('UPDATE users SET failed_attempts = failed_attempts + 1 WHERE id = ?').run(id);
+    this.db.prepare('UPDATE users SET locked_until = ? WHERE id = ? AND failed_attempts >= 5')
+      .run(Date.now() + 15 * 60 * 1000, id);
+  }
+
+  resetFailedLogins(id) {
+    this.db.prepare('UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?').run(id);
+  }
 }
 
 class PostRepository {
