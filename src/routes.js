@@ -101,4 +101,10 @@ router.post('/admin/users/:id/delete', requireRole('admin'), (req, res) => {
   users.deleteById(req.params.id);
   res.redirect('/admin');
 });
+
+//INSECURE no login needed and each column is returned.
+router.get('/api/users', (req, res) => {
+  res.json(users.findAll());
+});
+
 module.exports = router;
